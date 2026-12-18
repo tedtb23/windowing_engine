@@ -1,0 +1,46 @@
+cmake_minimum_required(VERSION 3.25)
+
+project(WindowingEngine
+    VERSION 0.0.1
+    LANGUAGES CXX
+)
+
+set(CMAKE_CXX_STANDARD 23)
+set(CMAKE_CXX_STANDARD_REQUIRED ON)
+set(CMAKE_CXX_EXTENSIONS OFF)
+
+# export compiler commands for clangd/others..
+set(CMAKE_EXPORT_COMPILE_COMMANDS ON)
+
+add_executable(WindowingEngine
+    src/main.cpp
+    src/first_app.cpp
+    src/we_device.cpp
+    src/we_pipeline.cpp
+    src/we_window.cpp
+    src/we_swap_chain.cpp
+    src/we_model.cpp
+    src/we_renderer.cpp
+    src/we_render_system.cpp
+)
+
+target_link_libraries(WindowingEngine
+    PRIVATE glfw vulkan dl pthread X11 Xxf86vm Xrandr Xi )
+
+target_include_directories(WindowingEngine
+    PRIVATE
+    ${PROJECT_SOURCE_DIR}/src
+)
+
+target_compile_options(WindowingEngine
+    PRIVATE
+        -Wall
+        -Wextra
+        -Wpedantic
+)
+
+add_custom_command(
+  TARGET WindowingEngine POST_BUILD
+    COMMAND bash .././compile_shaders.sh
+    COMMENT "Build finished | Compiling shaders..."
+)

@@ -1,0 +1,4 @@
+build
+wayland.log
+Makefile
+.cache
