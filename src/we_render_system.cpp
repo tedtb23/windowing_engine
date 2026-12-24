@@ -1,5 +1,6 @@
 #include "we_render_system.hpp"
 #include "we_pipeline.hpp"
+#include <stdexcept>
 
 #define GLM_FORCE_RADIANS
 #define GLM_FORCE_DEPTH_ZERO_TO_ONE
@@ -12,9 +13,8 @@ namespace we {
 
 struct SimplePushConstantData {
   // push constants must be aligned to 2x-4x.. depending on scalar alignment
-  glm::mat2 transform{1.f};
-  glm::vec2 offset;
-  alignas(16) glm::vec3 color;
+  glm::mat4 transform{1.f};
+  glm::mat4 normalMatrix{1.f};
 };
 
 WeRenderSystem::WeRenderSystem(WeDevice& device, VkRenderPass renderPass) : weDevice{device} {
@@ -60,23 +60,27 @@ void WeRenderSystem::createPipeline(VkRenderPass renderPass) {
                                             "shaders/simple_shader.frag.spv");
 }
 
-void WeRenderSystem::renderGameObjects(VkCommandBuffer commandBuffer, std::vector<WeGameObject>& gameObjects) {
-  wePipeline->bind(commandBuffer);
+void WeRenderSystem::renderGameObjects(WeFrameInfo& frameInfo, std::vector<WeGameObject>& gameObjects) {
+  wePipeline->bind(frameInfo.commandBuffer);
+
+  // current view and its frustrum projection
+  auto projectionView = frameInfo.camera.getProjection() * frameInfo.camera.getView();
   
   for (auto& obj : gameObjects) {
-    obj.transform2D.rotation = glm::mod(obj.transform2D.rotation + 0.01f, glm::two_pi<float>()); // rotate the object
-
+    // push limited data to the gpu
     SimplePushConstantData push;
-    push.offset = obj.transform2D.translation;
-    push.color = obj.color;
-    push.transform = obj.transform2D.mat2();
 
-    vkCmdPushConstants(commandBuffer, pipelineLayout,
+    glm::mat4 modelMatrix = obj.transform.mat4();
+    glm::mat3 normalMatrix = obj.transform.normalMatrix();
+    push.transform = projectionView * modelMatrix;
+    push.normalMatrix = normalMatrix;
+
+    vkCmdPushConstants(frameInfo.commandBuffer, pipelineLayout,
                        VK_SHADER_STAGE_VERTEX_BIT |
                            VK_SHADER_STAGE_FRAGMENT_BIT,
                        0, sizeof(SimplePushConstantData), &push);
-    obj.model->bind(commandBuffer);
-    obj.model->draw(commandBuffer);
+    obj.model->bind(frameInfo.commandBuffer);
+    obj.model->draw(frameInfo.commandBuffer);
   }
 }
 } // namespace we

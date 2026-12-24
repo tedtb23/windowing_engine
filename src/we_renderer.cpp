@@ -6,12 +6,13 @@
 namespace we {
 
 WeRenderer::WeRenderer(WeWindow &window, WeDevice &device)
-    : weWindow{window}, weDevice{device} {
+    : weWindow{window}, weDevice{device}, commandBuffers(device) {
   recreateSwapChain();
-  createCommandBuffers();
 }
 
-WeRenderer::~WeRenderer() { freeCommandBuffers(); }
+WeRenderer::~WeRenderer() {
+
+}
 
 void WeRenderer::recreateSwapChain() {
   auto extent = weWindow.getExtent();
@@ -37,29 +38,6 @@ void WeRenderer::recreateSwapChain() {
     }
   }
 }
-
-  void WeRenderer::createCommandBuffers() {
-    commandBuffers.resize(WeSwapChain::MAX_FRAMES_IN_FLIGHT);
-
-    VkCommandBufferAllocateInfo allocInfo{};
-    allocInfo.sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_ALLOCATE_INFO;
-    allocInfo.level = VK_COMMAND_BUFFER_LEVEL_PRIMARY;
-    allocInfo.commandPool = weDevice.getCommandPool();
-    allocInfo.commandBufferCount = static_cast<uint32_t>(commandBuffers.size());
-
-    if (vkAllocateCommandBuffers(weDevice.device(), &allocInfo,
-                                 commandBuffers.data()) != VK_SUCCESS) {
-      throw std::runtime_error(
-          "failed to allocate command buffers from command pools");
-    }
-  }
-
-  void WeRenderer::freeCommandBuffers() {
-    vkFreeCommandBuffers(weDevice.device(), weDevice.getCommandPool(),
-                         static_cast<uint32_t>(commandBuffers.size()),
-                         commandBuffers.data());
-    commandBuffers.clear();
-  }
 
   VkCommandBuffer WeRenderer::beginFrame() {
     assert(!isFrameStarted && "cannot begin frame while frame is in progress");
@@ -92,6 +70,7 @@ void WeRenderer::recreateSwapChain() {
 
   void WeRenderer::endFrame() {
     assert(isFrameStarted && "cannot end frame while frame is not in progress");
+
     auto commandBuffer = getCurrentCommandBuffer();
     if (vkEndCommandBuffer(commandBuffer) != VK_SUCCESS) {
       throw std::runtime_error("failed to record command buffer");

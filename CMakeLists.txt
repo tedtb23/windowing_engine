@@ -2,7 +2,7 @@ cmake_minimum_required(VERSION 3.25)
 
 project(WindowingEngine
     VERSION 0.0.1
-    LANGUAGES CXX
+    LANGUAGES C CXX
 )
 
 set(CMAKE_CXX_STANDARD 23)
@@ -20,8 +20,15 @@ add_executable(WindowingEngine
     src/we_window.cpp
     src/we_swap_chain.cpp
     src/we_model.cpp
+    src/we_game_object.cpp
     src/we_renderer.cpp
     src/we_render_system.cpp
+    src/we_camera.cpp
+    src/we_buffer.cpp
+    src/we_command_buffers.cpp
+    src/keyboard_movement_controller.cpp
+    src/tiny_obj_c.c
+    src/tobj_tess.c
 )
 
 target_link_libraries(WindowingEngine
@@ -37,6 +44,10 @@ target_compile_options(WindowingEngine
         -Wall
         -Wextra
         -Wpedantic
+)
+
+target_compile_definitions(WindowingEngine PRIVATE
+    TOBJ_ENABLE_FILE_IO
 )
 
 add_custom_command(

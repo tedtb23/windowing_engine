@@ -44,7 +44,6 @@ std::vector<char> WePipeline::readFile(const std::string &filePath) {
 void WePipeline::createGraphicsPipeline(const std::string &vertFilePath,
                                         const std::string &fragFilePath,
                                         const PipelineConfigInfo &configInfo) {
-
   assert(configInfo.pipelineLayout != VK_NULL_HANDLE && "cannot create graphics pipeline: no pipelineLayout provided in configInfo");
   assert(configInfo.renderPass != VK_NULL_HANDLE && "cannot create graphics pipeline: no renderpass provided in configInfo");
   auto vertData = readFile(vertFilePath);

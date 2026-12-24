@@ -4,6 +4,8 @@
 #include "we_device.hpp"
 #include "we_game_object.hpp"
 #include "we_pipeline.hpp"
+#include "we_camera.hpp"
+#include "we_frame_info.hpp"
 
 #include <memory>
 #include <vector>
@@ -18,7 +20,7 @@ public:
   WeRenderSystem(const WeRenderSystem &) = delete;
   WeRenderSystem &operator=(const WeRenderSystem &) = delete;
 
-  void renderGameObjects(VkCommandBuffer commandBuffer,
+  void renderGameObjects(WeFrameInfo& frameInfo,
                          std::vector<WeGameObject> &gameObjects);
 
 private:

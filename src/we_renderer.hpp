@@ -4,10 +4,10 @@
 #include "we_device.hpp"
 #include "we_swap_chain.hpp"
 #include "we_window.hpp"
+#include "we_command_buffers.hpp"
 
 #include <cassert>
 #include <memory>
-#include <vector>
 #include <vulkan/vulkan_core.h>
 
 namespace we {
@@ -21,13 +21,14 @@ public:
 
   VkRenderPass getSwapChainRenderPass() const {
     return weSwapChain->getRenderPass();
-  };
+  }
+  float getAspectRatio() const { return weSwapChain->extentAspectRatio(); };
   bool isFrameInProgress() const { return isFrameStarted; };
 
-  VkCommandBuffer getCurrentCommandBuffer() const {
+  VkCommandBuffer getCurrentCommandBuffer() {
     assert(isFrameStarted &&
            "cannot get command buffer when frame not in progress");
-    return commandBuffers[currentFrameIndex];
+    return commandBuffers.getCommandBuffers()[currentFrameIndex];
   };
 
   int getFrameIndex() const {
@@ -41,16 +42,15 @@ public:
   void endSwapChainRenderPass(VkCommandBuffer commandBuffer);
 
 private:
-  void createCommandBuffers();
-  void freeCommandBuffers();
+  
   void recreateSwapChain();
 
   WeWindow &weWindow;
   WeDevice &weDevice;
   std::unique_ptr<WeSwapChain> weSwapChain;
-  std::vector<VkCommandBuffer> commandBuffers;
+  WeCommandBuffers commandBuffers;
 
-  uint32_t currentImageIndex;
+  uint32_t currentImageIndex{0};
   int currentFrameIndex{0};
   bool isFrameStarted{false};
 };
