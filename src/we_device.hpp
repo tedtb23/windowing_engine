@@ -4,7 +4,6 @@
 #include "we_window.hpp"
 
 // std lib headers
-#include <string>
 #include <vector>
 
 namespace we {
@@ -31,7 +30,7 @@ class WeDevice {
   const bool enableValidationLayers = true;
 #endif
 
-  WeDevice(WeWindow &window);
+  explicit WeDevice(WeWindow &window);
   ~WeDevice();
 
   // Not copyable or movable

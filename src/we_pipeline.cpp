@@ -44,8 +44,8 @@ std::vector<char> WePipeline::readFile(const std::string &filePath) {
 void WePipeline::createGraphicsPipeline(const std::string &vertFilePath,
                                         const std::string &fragFilePath,
                                         const PipelineConfigInfo &configInfo) {
-  assert(configInfo.pipelineLayout != VK_NULL_HANDLE && "cannot create graphics pipeline: no pipelineLayout provided in configInfo");
-  assert(configInfo.renderPass != VK_NULL_HANDLE && "cannot create graphics pipeline: no renderpass provided in configInfo");
+  assert(configInfo.pipelineLayout != VK_NULL_HANDLE && "cannot create vulkan graphics pipeline: no pipelineLayout provided in configInfo");
+  assert(configInfo.renderPass != VK_NULL_HANDLE && "cannot create vulkan graphics pipeline: no renderPass provided in configInfo");
   auto vertData = readFile(vertFilePath);
   auto fragData = readFile(fragFilePath);
 
@@ -99,7 +99,7 @@ void WePipeline::createGraphicsPipeline(const std::string &vertFilePath,
   pipelineInfo.basePipelineHandle = VK_NULL_HANDLE;
 
   if (vkCreateGraphicsPipelines(weDevice.device(), nullptr, 1, &pipelineInfo, nullptr, &graphicsPipeline) != VK_SUCCESS) {
-    throw std::runtime_error("failed to create graphics pipeline");
+    throw std::runtime_error("failed to create vulkan graphics pipeline");
   }
 
 }
@@ -113,7 +113,7 @@ void WePipeline::createShaderModule(const std::vector<char> &shaderData,
 
   if (vkCreateShaderModule(weDevice.device(), &createInfo, nullptr,
                            shaderModule) != VK_SUCCESS) {
-    throw std::runtime_error("failed to create shader module");
+    throw std::runtime_error("failed to create vulkan shader module");
   }
 }
 
@@ -159,8 +159,6 @@ void WePipeline::defaultPipelineConfigInfo(PipelineConfigInfo& configInfo) {
   configInfo.colorBlendAttachment.srcColorBlendFactor = VK_BLEND_FACTOR_ONE;
   configInfo.colorBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ZERO;
   configInfo.colorBlendAttachment.colorBlendOp = VK_BLEND_OP_ADD;
-  configInfo.colorBlendAttachment.srcAlphaBlendFactor = VK_BLEND_FACTOR_ONE;
-  configInfo.colorBlendAttachment.dstColorBlendFactor = VK_BLEND_FACTOR_ZERO;
   configInfo.colorBlendAttachment.alphaBlendOp = VK_BLEND_OP_ADD;
 
   configInfo.colorBlendInfo.sType = VK_STRUCTURE_TYPE_PIPELINE_COLOR_BLEND_STATE_CREATE_INFO;

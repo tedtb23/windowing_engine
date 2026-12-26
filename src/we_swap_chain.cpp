@@ -22,7 +22,7 @@ WeSwapChain::WeSwapChain(WeDevice &deviceRef, VkExtent2D extent,
     : device{deviceRef}, windowExtent{extent}, oldSwapChain{previous} {
   init();
 
-  // clean up old swap chain
+  // clean up old swap chain after init
   oldSwapChain = nullptr;
 }
 
@@ -107,7 +107,7 @@ VkResult WeSwapChain::submitCommandBuffers(const VkCommandBuffer *buffers,
   vkResetFences(device.device(), 1, &inFlightFences[currentFrame]);
   if (vkQueueSubmit(device.graphicsQueue(), 1, &submitInfo,
                     inFlightFences[currentFrame]) != VK_SUCCESS) {
-    throw std::runtime_error("failed to submit draw command buffer!");
+    throw std::runtime_error("failed to submit vulkan draw command buffer");
   }
 
   VkPresentInfoKHR presentInfo = {};
@@ -180,7 +180,7 @@ void WeSwapChain::createSwapChain() {
   auto createPipelineResult =
       vkCreateSwapchainKHR(device.device(), &createInfo, nullptr, &swapChain);
   if (createPipelineResult != VK_SUCCESS) {
-    throw std::runtime_error("failed to create swap chain");
+    throw std::runtime_error("failed to create vulkan swap chain");
   }
 
   // we only specified a minimum number of images in the swap chain, so the

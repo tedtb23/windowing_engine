@@ -20,6 +20,7 @@ public:
   bool wasWindowResized() { return frameBufferResized; };
   void resetWindowResizedFlag() { frameBufferResized = false; };
   GLFWwindow* getGLFWwindow() const { return window; };
+  const std::string& getWindowName() const { return windowName; };
 
 private:
   static void frameBufferResizeCallback(GLFWwindow* window, int width, int height);
