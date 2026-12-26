@@ -14,7 +14,7 @@ class WeDescriptorSetLayout {
  public:
   class Builder {
    public:
-    Builder(WeDevice &lveDevice) : lveDevice{lveDevice} {}
+    Builder(WeDevice &weDevice) : weDevice{weDevice} {}
 
     Builder &addBinding(
         uint32_t binding,
@@ -24,12 +24,12 @@ class WeDescriptorSetLayout {
     std::unique_ptr<WeDescriptorSetLayout> build() const;
 
    private:
-    WeDevice &lveDevice;
+    WeDevice &weDevice;
     std::unordered_map<uint32_t, VkDescriptorSetLayoutBinding> bindings{};
   };
 
   WeDescriptorSetLayout(
-      WeDevice &lveDevice, const std::unordered_map<uint32_t, VkDescriptorSetLayoutBinding>& bindings);
+      WeDevice &weDevice, const std::unordered_map<uint32_t, VkDescriptorSetLayoutBinding>& bindings);
   ~WeDescriptorSetLayout();
   WeDescriptorSetLayout(const WeDescriptorSetLayout &) = delete;
   WeDescriptorSetLayout &operator=(const WeDescriptorSetLayout &) = delete;
@@ -37,7 +37,7 @@ class WeDescriptorSetLayout {
   VkDescriptorSetLayout getDescriptorSetLayout() const { return descriptorSetLayout; }
 
  private:
-  WeDevice &lveDevice;
+  WeDevice &weDevice;
   VkDescriptorSetLayout descriptorSetLayout;
   std::unordered_map<uint32_t, VkDescriptorSetLayoutBinding> bindings;
 
@@ -48,7 +48,7 @@ class WeDescriptorPool {
  public:
   class Builder {
    public:
-    explicit Builder(WeDevice &lveDevice) : lveDevice{lveDevice} {}
+    explicit Builder(WeDevice &weDevice) : weDevice{weDevice} {}
 
     Builder &addPoolSize(VkDescriptorType descriptorType, uint32_t count);
     Builder &setPoolFlags(VkDescriptorPoolCreateFlags flags);
@@ -56,14 +56,14 @@ class WeDescriptorPool {
     std::unique_ptr<WeDescriptorPool> build() const;
 
    private:
-    WeDevice &lveDevice;
+    WeDevice &weDevice;
     std::vector<VkDescriptorPoolSize> poolSizes{};
     uint32_t maxSets = 1000;
     VkDescriptorPoolCreateFlags poolFlags = 0;
   };
 
   WeDescriptorPool(
-      WeDevice &lveDevice,
+      WeDevice &weDevice,
       uint32_t maxSets,
       VkDescriptorPoolCreateFlags poolFlags,
       const std::vector<VkDescriptorPoolSize> &poolSizes);
@@ -71,7 +71,7 @@ class WeDescriptorPool {
   WeDescriptorPool(const WeDescriptorPool &) = delete;
   WeDescriptorPool &operator=(const WeDescriptorPool &) = delete;
 
-  bool allocateDescriptor(
+  bool allocateDescriptorSet(
       const VkDescriptorSetLayout descriptorSetLayout, VkDescriptorSet &descriptor) const;
 
   void freeDescriptors(std::vector<VkDescriptorSet> &descriptors) const;
@@ -79,7 +79,7 @@ class WeDescriptorPool {
   void resetPool();
 
  private:
-  WeDevice &lveDevice;
+  WeDevice &weDevice;
   VkDescriptorPool descriptorPool;
 
   friend class WeDescriptorWriter;
@@ -101,7 +101,7 @@ class WeDescriptorWriter {
   std::vector<VkWriteDescriptorSet> writes;
 };
 
-}  // namespace lve
+}  // namespace we
 
 
 #endif

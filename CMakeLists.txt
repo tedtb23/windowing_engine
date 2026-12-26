@@ -26,6 +26,7 @@ add_executable(WindowingEngine
     src/we_camera.cpp
     src/we_buffer.cpp
     src/we_command_buffers.cpp
+    src/we_descriptors.cpp
     src/keyboard_movement_controller.cpp
     src/tiny_obj_c.c
     src/tobj_tess.c

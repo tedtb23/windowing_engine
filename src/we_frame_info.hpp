@@ -11,6 +11,7 @@ struct WeFrameInfo {
   float frameTime;
   VkCommandBuffer commandBuffer;
   WeCamera& camera;
+  VkDescriptorSet globalDescriptorSet;
 };
 
 } // namespace we

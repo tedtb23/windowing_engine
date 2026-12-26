@@ -4,6 +4,7 @@
 #include "we_camera.hpp"
 #include "we_game_object.hpp"
 #include "we_render_system.hpp"
+#include "we_swap_chain.hpp"
 
 #include <GLFW/glfw3.h>
 
@@ -42,7 +43,15 @@ void FirstApp::run() {
     uboBuffers[i]->map();
   };
 
-  WeRenderSystem renderSystem{weDevice, weRenderer.getSwapChainRenderPass()};
+  auto globalSetLayout = WeDescriptorSetLayout::Builder(weDevice).addBinding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_VERTEX_BIT).build();
+
+  std::vector<VkDescriptorSet> globalDescriptorSets(WeSwapChain::MAX_FRAMES_IN_FLIGHT);
+  for (int i = 0; static_cast<size_t>(i) < globalDescriptorSets.size(); i++) {
+    auto bufferInfo = uboBuffers[i]->descriptorInfo();
+    WeDescriptorWriter(*globalSetLayout, *globalPool).writeBuffer(0, &bufferInfo).build(globalDescriptorSets[i]);
+  }
+
+  WeRenderSystem renderSystem{weDevice, weRenderer.getSwapChainRenderPass(), globalSetLayout->getDescriptorSetLayout()};
 
   WeCamera camera{};
   camera.setViewTarget(glm::vec3{-1.f, -2.f, 2.f}, glm::vec3{0.f, 0.f, 2.5f});
@@ -71,10 +80,12 @@ void FirstApp::run() {
     if (auto commandBuffer = weRenderer.beginFrame()) {
       // update
       int frameIndex = weRenderer.getFrameIndex();
-      WeFrameInfo frameInfo{frameIndex, frameTime, commandBuffer, camera};
+      WeFrameInfo frameInfo{frameIndex, frameTime, commandBuffer, camera, globalDescriptorSets[frameIndex]};
 
       // write buffer updates to gpu
-      uboBuffers[frameIndex]->writeToBuffer(&frameInfo);
+      GlobalUbo ubo{};
+      ubo.projectionView = camera.getProjection() * camera.getView();
+      uboBuffers[frameIndex]->writeToBuffer(&ubo);
       uboBuffers[frameIndex]->flush();
 
       // render
@@ -88,7 +99,14 @@ void FirstApp::run() {
   vkDeviceWaitIdle(weDevice.device());
 };
 
-FirstApp::FirstApp() { loadGameObjects(); }
+FirstApp::FirstApp() {
+  globalPool = WeDescriptorPool::Builder(weDevice)
+                   .setMaxSets(WeSwapChain::MAX_FRAMES_IN_FLIGHT)
+                   .addPoolSize(VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+                                WeSwapChain::MAX_FRAMES_IN_FLIGHT)
+                   .build();
+  loadGameObjects();
+}
 
 FirstApp::~FirstApp() {}
 

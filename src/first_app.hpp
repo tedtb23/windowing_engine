@@ -5,6 +5,7 @@
 #include "we_window.hpp"
 #include "we_game_object.hpp"
 #include "we_renderer.hpp"
+#include "we_descriptors.hpp"
 
 #include <vector>
 #include <vulkan/vulkan_core.h>
@@ -30,6 +31,7 @@ private:
   WeDevice weDevice{weWindow};
   WeRenderer weRenderer{weWindow, weDevice};
 
+  std::unique_ptr<WeDescriptorPool> globalPool{};
   std::vector<WeGameObject> gameObjects;
 };
 } // namespace we

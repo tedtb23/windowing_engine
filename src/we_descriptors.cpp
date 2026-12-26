@@ -25,14 +25,14 @@ WeDescriptorSetLayout::Builder &WeDescriptorSetLayout::Builder::addBinding(
 }
 
 std::unique_ptr<WeDescriptorSetLayout> WeDescriptorSetLayout::Builder::build() const {
-  return std::make_unique<WeDescriptorSetLayout>(lveDevice, bindings);
+  return std::make_unique<WeDescriptorSetLayout>(weDevice, bindings);
 }
 
 // *************** Descriptor Set Layout *********************
 
 WeDescriptorSetLayout::WeDescriptorSetLayout(
-    WeDevice &lveDevice, const std::unordered_map<uint32_t, VkDescriptorSetLayoutBinding>& bindings)
-    : lveDevice{lveDevice}, bindings{bindings} {
+    WeDevice &weDevice, const std::unordered_map<uint32_t, VkDescriptorSetLayoutBinding>& bindings)
+    : weDevice{weDevice}, bindings{bindings} {
   std::vector<VkDescriptorSetLayoutBinding> setLayoutBindings{};
   for (auto kv : bindings) {
     setLayoutBindings.push_back(kv.second);
@@ -44,7 +44,7 @@ WeDescriptorSetLayout::WeDescriptorSetLayout(
   descriptorSetLayoutInfo.pBindings = setLayoutBindings.data();
 
   if (vkCreateDescriptorSetLayout(
-          lveDevice.device(),
+          weDevice.device(),
           &descriptorSetLayoutInfo,
           nullptr,
           &descriptorSetLayout) != VK_SUCCESS) {
@@ -53,7 +53,7 @@ WeDescriptorSetLayout::WeDescriptorSetLayout(
 }
 
 WeDescriptorSetLayout::~WeDescriptorSetLayout() {
-  vkDestroyDescriptorSetLayout(lveDevice.device(), descriptorSetLayout, nullptr);
+  vkDestroyDescriptorSetLayout(weDevice.device(), descriptorSetLayout, nullptr);
 }
 
 // *************** Descriptor Pool Builder *********************
@@ -75,17 +75,17 @@ WeDescriptorPool::Builder &WeDescriptorPool::Builder::setMaxSets(uint32_t count)
 }
 
 std::unique_ptr<WeDescriptorPool> WeDescriptorPool::Builder::build() const {
-  return std::make_unique<WeDescriptorPool>(lveDevice, maxSets, poolFlags, poolSizes);
+  return std::make_unique<WeDescriptorPool>(weDevice, maxSets, poolFlags, poolSizes);
 }
 
 // *************** Descriptor Pool *********************
 
 WeDescriptorPool::WeDescriptorPool(
-    WeDevice &lveDevice,
+    WeDevice &weDevice,
     uint32_t maxSets,
     VkDescriptorPoolCreateFlags poolFlags,
     const std::vector<VkDescriptorPoolSize> &poolSizes)
-    : lveDevice{lveDevice} {
+    : weDevice{weDevice} {
   VkDescriptorPoolCreateInfo descriptorPoolInfo{};
   descriptorPoolInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO;
   descriptorPoolInfo.poolSizeCount = static_cast<uint32_t>(poolSizes.size());
@@ -93,17 +93,17 @@ WeDescriptorPool::WeDescriptorPool(
   descriptorPoolInfo.maxSets = maxSets;
   descriptorPoolInfo.flags = poolFlags;
 
-  if (vkCreateDescriptorPool(lveDevice.device(), &descriptorPoolInfo, nullptr, &descriptorPool) !=
+  if (vkCreateDescriptorPool(weDevice.device(), &descriptorPoolInfo, nullptr, &descriptorPool) !=
       VK_SUCCESS) {
     throw std::runtime_error("failed to create descriptor pool!");
   }
 }
 
 WeDescriptorPool::~WeDescriptorPool() {
-  vkDestroyDescriptorPool(lveDevice.device(), descriptorPool, nullptr);
+  vkDestroyDescriptorPool(weDevice.device(), descriptorPool, nullptr);
 }
 
-bool WeDescriptorPool::allocateDescriptor(
+bool WeDescriptorPool::allocateDescriptorSet(
     const VkDescriptorSetLayout descriptorSetLayout, VkDescriptorSet &descriptor) const {
   VkDescriptorSetAllocateInfo allocInfo{};
   allocInfo.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO;
@@ -113,7 +113,7 @@ bool WeDescriptorPool::allocateDescriptor(
 
   // Might want to create a "DescriptorPoolManager" class that handles this case, and builds
   // a new pool whenever an old pool fills up. But this is beyond our current scope
-  if (vkAllocateDescriptorSets(lveDevice.device(), &allocInfo, &descriptor) != VK_SUCCESS) {
+  if (vkAllocateDescriptorSets(weDevice.device(), &allocInfo, &descriptor) != VK_SUCCESS) {
     return false;
   }
   return true;
@@ -121,14 +121,14 @@ bool WeDescriptorPool::allocateDescriptor(
 
 void WeDescriptorPool::freeDescriptors(std::vector<VkDescriptorSet> &descriptors) const {
   vkFreeDescriptorSets(
-      lveDevice.device(),
+      weDevice.device(),
       descriptorPool,
       static_cast<uint32_t>(descriptors.size()),
       descriptors.data());
 }
 
 void WeDescriptorPool::resetPool() {
-  vkResetDescriptorPool(lveDevice.device(), descriptorPool, 0);
+  vkResetDescriptorPool(weDevice.device(), descriptorPool, 0);
 }
 
 // *************** Descriptor Writer *********************
@@ -136,8 +136,8 @@ void WeDescriptorPool::resetPool() {
 WeDescriptorWriter::WeDescriptorWriter(WeDescriptorSetLayout &setLayout, WeDescriptorPool &pool)
     : setLayout{setLayout}, pool{pool} {}
 
-WeDescriptorWriter &WeDescriptorWriter::writeBuffer(
-    uint32_t binding, VkDescriptorBufferInfo *bufferInfo) {
+WeDescriptorWriter& WeDescriptorWriter::writeBuffer(
+    uint32_t binding, VkDescriptorBufferInfo* bufferInfo) {
   assert(setLayout.bindings.count(binding) == 1 && "Layout does not contain specified binding");
 
   auto &bindingDescription = setLayout.bindings[binding];
@@ -179,7 +179,7 @@ WeDescriptorWriter &WeDescriptorWriter::writeImage(
 }
 
 bool WeDescriptorWriter::build(VkDescriptorSet &set) {
-  bool success = pool.allocateDescriptor(setLayout.getDescriptorSetLayout(), set);
+  bool success = pool.allocateDescriptorSet(setLayout.getDescriptorSetLayout(), set);
   if (!success) {
     return false;
   }
@@ -191,7 +191,7 @@ void WeDescriptorWriter::overwrite(VkDescriptorSet &set) {
   for (auto &write : writes) {
     write.dstSet = set;
   }
-  vkUpdateDescriptorSets(pool.lveDevice.device(), writes.size(), writes.data(), 0, nullptr);
+  vkUpdateDescriptorSets(pool.weDevice.device(), writes.size(), writes.data(), 0, nullptr);
 }
 
-}  // namespace lve
+}  // namespace we
