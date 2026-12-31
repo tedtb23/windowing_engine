@@ -1,10 +1,10 @@
 #include "first_app.hpp"
 #include "keyboard_movement_controller.hpp"
+#include "render_systems/we_3d_system.hpp"
+#include "render_systems/we_billboard_system.hpp"
 #include "we_buffer.hpp"
 #include "we_camera.hpp"
 #include "we_sim_object.hpp"
-#include "render_systems/we_3d_system.hpp"
-#include "render_systems/we_billboard_system.hpp"
 #include "we_swap_chain.hpp"
 
 #include <GLFW/glfw3.h>
@@ -40,16 +40,25 @@ void FirstApp::run() {
     uboBuffers[i]->map();
   };
 
-  auto globalSetLayout = WeDescriptorSetLayout::Builder(weDevice).addBinding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER, VK_SHADER_STAGE_ALL_GRAPHICS).build();
+  auto globalSetLayout = WeDescriptorSetLayout::Builder(weDevice)
+                             .addBinding(0, VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+                                         VK_SHADER_STAGE_ALL_GRAPHICS)
+                             .build();
 
-  std::vector<VkDescriptorSet> globalDescriptorSets(WeSwapChain::MAX_FRAMES_IN_FLIGHT);
+  std::vector<VkDescriptorSet> globalDescriptorSets(
+      WeSwapChain::MAX_FRAMES_IN_FLIGHT);
   for (int i = 0; static_cast<size_t>(i) < globalDescriptorSets.size(); i++) {
     auto bufferInfo = uboBuffers[i]->descriptorInfo();
-    WeDescriptorWriter(*globalSetLayout, *globalPool).writeBuffer(0, &bufferInfo).build(globalDescriptorSets[i]);
+    WeDescriptorWriter(*globalSetLayout, *globalPool)
+        .writeBuffer(0, &bufferInfo)
+        .build(globalDescriptorSets[i]);
   }
 
-  WeBillboardSystem billboardSystem{weDevice, weRenderer.getSwapChainRenderPass(), globalSetLayout->getDescriptorSetLayout()};
-  We3dSystem renderSystem{weDevice, weRenderer.getSwapChainRenderPass(), globalSetLayout->getDescriptorSetLayout()};
+  WeBillboardSystem billboardSystem{weDevice,
+                                    weRenderer.getSwapChainRenderPass(),
+                                    globalSetLayout->getDescriptorSetLayout()};
+  We3dSystem renderSystem{weDevice, weRenderer.getSwapChainRenderPass(),
+                          globalSetLayout->getDescriptorSetLayout()};
 
   WeCamera camera{};
   camera.setViewTarget(glm::vec3{-1.f, -2.f, 2.f}, glm::vec3{0.f, 0.f, 2.5f});
@@ -68,7 +77,7 @@ void FirstApp::run() {
                                                                    currentTime)
             .count();
     currentTime = newTime;
-    
+
     cameraController.moveInPlaneXZ(weWindow.getGLFWwindow(), frameTime,
                                    viewerObject);
     camera.setViewYXZ(viewerObject.transform.translation,
@@ -78,7 +87,12 @@ void FirstApp::run() {
 
     if (auto commandBuffer = weRenderer.beginFrame()) {
       int frameIndex = weRenderer.getFrameIndex();
-      WeFrameInfo frameInfo{frameIndex, frameTime, commandBuffer, camera, globalDescriptorSets[frameIndex], simObjects};
+      WeFrameInfo frameInfo{frameIndex,
+                            frameTime,
+                            commandBuffer,
+                            camera,
+                            globalDescriptorSets[frameIndex],
+                            simObjects};
 
       // update
       GlobalUbo ubo{};
@@ -119,22 +133,17 @@ void FirstApp::loadSimObjects() {
       WeModel::createModelFromFile(weDevice, "models/flat_vase.obj");
   std::unique_ptr<WeModel> objectModel2 =
       WeModel::createModelFromFile(weDevice, "models/smooth_vase.obj");
-  std::unique_ptr<WeModel> floorModel = WeModel::createModelFromFile(weDevice, "models/quad.obj");
+  std::unique_ptr<WeModel> floorModel =
+      WeModel::createModelFromFile(weDevice, "models/quad.obj");
 
   std::printf("Vertex count: %u\n", objectModel->getVertexCount());
   std::printf("Index count: %u\n", objectModel->getIndexCount());
   std::printf("Vertex count: %u\n", objectModel2->getVertexCount());
   std::printf("Index count: %u\n", objectModel2->getIndexCount());
 
-
   auto obj1 = WeSimObject::createSimObject();
   auto obj2 = WeSimObject::createSimObject();
   auto floor = WeSimObject::createSimObject();
-  auto pointLight = WeSimObject::createPointLight(0.2f);
-  pointLight.transform.translation.y -= 0.5f;
-  pointLight.transform.translation.x += 0.5f;
-
-  simObjects.emplace(pointLight.getId(), std::move(pointLight));
 
   floor.model = std::move(floorModel);
   floor.transform.translation = {0.f, .5f, 0.f};
@@ -150,5 +159,21 @@ void FirstApp::loadSimObjects() {
   obj2.transform.translation = {1.f, .0f, .0f};
   obj2.transform.scale = {2.f, 2.f, 2.f};
   simObjects.emplace(obj2.getId(), std::move(obj2));
+
+  std::vector<glm::vec3> lightColors{
+      {1.f, .1f, .1f}, {.1f, .1f, 1.f}, {.1f, 1.f, .1f},
+      {1.f, 1.f, .1f}, {.1f, 1.f, 1.f}, {1.f, 1.f, 1.f},
+  };
+
+  for (int i = 0; static_cast<size_t>(i) < lightColors.size(); i++) {
+    auto pointLight = WeSimObject::createPointLight(0.2f);
+    pointLight.color = lightColors[i];
+    auto rotateLight = glm::rotate(
+        glm::mat4(1.f), (i * glm::two_pi<float>()) / lightColors.size(),
+        {0.f, -1.f, 0.f});
+    pointLight.transform.translation =
+        glm::vec3(rotateLight * glm::vec4{-1.f, -1.f, -1.f, 1.f});
+    simObjects.emplace(pointLight.getId(), std::move(pointLight));
+  }
 }
 } // namespace we
