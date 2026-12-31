@@ -6,8 +6,13 @@
 #include <glm/gtc/matrix_transform.hpp>
 
 #include <memory>
+#include <unordered_map>
 
 namespace we {
+
+struct PointLightComponent {
+  float lightIntensity = 1.0f;
+};
 
 struct TransformComponent {
   // 3d transform components
@@ -24,30 +29,36 @@ struct TransformComponent {
   glm::mat3 normalMatrix();
 };
 
-class WeGameObject {
+class WeSimObject {
 public:
   using id_t = unsigned int;
+  using Map = std::unordered_map<id_t, WeSimObject>;
 
-  static WeGameObject createGameObject() {
+  static WeSimObject createSimObject() {
     static id_t currentId = 0;
 
-    return WeGameObject{currentId++};
+    return WeSimObject{currentId++};
   }
 
+  static WeSimObject createPointLight(float intensity = 10.0f, float radius = 0.1f, glm::vec3 color = glm::vec3(1.f));
+
   // disable copy constructors, enable move constructors
-  WeGameObject(const WeGameObject &) = delete;
-  WeGameObject &operator=(const WeGameObject &) = delete;
-  WeGameObject(WeGameObject &&) = default;
-  WeGameObject &operator=(WeGameObject &&) = default;
+  WeSimObject(const WeSimObject &) = delete;
+  WeSimObject &operator=(const WeSimObject &) = delete;
+  WeSimObject(WeSimObject &&) = default;
+  WeSimObject &operator=(WeSimObject &&) = default;
 
   id_t getId() { return id; };
 
+  // optional pointer components
   std::shared_ptr<WeModel> model{};
+  std::unique_ptr<PointLightComponent> pointLight = nullptr;
+
   glm::vec3 color{};
   TransformComponent transform{};
 
 private:
-  WeGameObject(id_t objId) : id{objId} {}
+  WeSimObject(id_t objId) : id{objId} {}
 
   id_t id;
 };

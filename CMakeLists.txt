@@ -20,13 +20,14 @@ add_executable(WindowingEngine
     src/we_window.cpp
     src/we_swap_chain.cpp
     src/we_model.cpp
-    src/we_game_object.cpp
+    src/we_sim_object.cpp
     src/we_renderer.cpp
-    src/we_render_system.cpp
     src/we_camera.cpp
     src/we_buffer.cpp
     src/we_command_buffers.cpp
     src/we_descriptors.cpp
+    src/render_systems/we_3d_system.cpp
+    src/render_systems/we_billboard_system.cpp
     src/keyboard_movement_controller.cpp
     src/tiny_obj_c.c
     src/tobj_tess.c
@@ -51,8 +52,10 @@ target_compile_definitions(WindowingEngine PRIVATE
     TOBJ_ENABLE_FILE_IO
 )
 
-add_custom_command(
-  TARGET WindowingEngine POST_BUILD
-    COMMAND bash .././compile_shaders.sh
-    COMMENT "Build finished | Compiling shaders..."
+add_custom_target(CompileShaders
+    COMMAND bash ${CMAKE_SOURCE_DIR}/compile_shaders.sh
+    WORKING_DIRECTORY ${CMAKE_SOURCE_DIR}
 )
+
+add_dependencies(WindowingEngine CompileShaders)
+

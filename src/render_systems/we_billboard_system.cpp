@@ -1,4 +1,4 @@
-#include "we_render_system.hpp"
+#include "we_billboard_system.hpp"
 #include "we_pipeline.hpp"
 #include <stdexcept>
 
@@ -11,30 +11,30 @@
 
 namespace we {
 
-struct SimplePushConstantData {
-  // push constants must be aligned to 2x-4x.. depending on scalar alignment
-  glm::mat4 modelMatrix{1.f};
-  glm::mat4 normalMatrix{1.f};
+struct BillboardPushConstants {
+  glm::vec4 position{};
+  glm::vec4 color{};
+  float radius{0.0f};
 };
 
-WeRenderSystem::WeRenderSystem(WeDevice &device, VkRenderPass renderPass,
-                               VkDescriptorSetLayout globalSetLayout)
+WeBillboardSystem::WeBillboardSystem(WeDevice &device, VkRenderPass renderPass,
+                                     VkDescriptorSetLayout globalSetLayout)
     : weDevice{device} {
   createPipelineLayout(globalSetLayout);
   createPipeline(renderPass);
 }
 
-WeRenderSystem::~WeRenderSystem() {
+WeBillboardSystem::~WeBillboardSystem() {
   vkDestroyPipelineLayout(weDevice.device(), pipelineLayout, nullptr);
 }
 
-void WeRenderSystem::createPipelineLayout(
+void WeBillboardSystem::createPipelineLayout(
     VkDescriptorSetLayout globalSetLayout) {
   VkPushConstantRange pushConstantRange;
   pushConstantRange.stageFlags =
       VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT;
   pushConstantRange.offset = 0;
-  pushConstantRange.size = sizeof(SimplePushConstantData);
+  pushConstantRange.size = sizeof(BillboardPushConstants);
 
   std::vector<VkDescriptorSetLayout> descriptorSetLayouts{globalSetLayout};
 
@@ -52,40 +52,60 @@ void WeRenderSystem::createPipelineLayout(
   }
 }
 
-void WeRenderSystem::createPipeline(VkRenderPass renderPass) {
+void WeBillboardSystem::createPipeline(VkRenderPass renderPass) {
   assert(pipelineLayout != nullptr &&
          "cannot create pipeline before pipeline layout");
 
   PipelineConfigInfo pipelineConfig{};
   WePipeline::defaultPipelineConfigInfo(pipelineConfig);
+  pipelineConfig.bindingDescriptions.clear();
+  pipelineConfig.attributeDescriptions.clear();
+
   pipelineConfig.renderPass = renderPass;
   pipelineConfig.pipelineLayout = pipelineLayout;
   wePipeline = std::make_unique<WePipeline>(weDevice, pipelineConfig,
-                                            "shaders/simple_shader.vert.spv",
-                                            "shaders/simple_shader.frag.spv");
+                                            "shaders/billboard.vert.spv",
+                                            "shaders/billboard.frag.spv");
 }
 
-void WeRenderSystem::renderGameObjects(WeFrameInfo &frameInfo,
-                                       std::vector<WeGameObject> &gameObjects) {
+void WeBillboardSystem::update(WeFrameInfo &frameInfo, GlobalUbo &ubo) {
+  int lightIndex = 0;
+  for (auto &kv : frameInfo.simObjects) {
+    auto &simObj = kv.second;
+    if (simObj.pointLight == nullptr)
+      continue;
+
+    ubo.pointLights[lightIndex].position =
+        glm::vec4{simObj.transform.translation, 0.f};
+    ubo.pointLights[lightIndex].color =
+        glm::vec4{simObj.color, simObj.pointLight->lightIntensity};
+    lightIndex++;
+  }
+  ubo.numLights = lightIndex;
+}
+
+void WeBillboardSystem::render(WeFrameInfo &frameInfo) {
   wePipeline->bind(frameInfo.commandBuffer);
 
   vkCmdBindDescriptorSets(frameInfo.commandBuffer,
                           VK_PIPELINE_BIND_POINT_GRAPHICS, pipelineLayout, 0, 1,
                           &frameInfo.globalDescriptorSet, 0, nullptr);
 
-  for (auto &obj : gameObjects) {
-    // push limited data to the gpu
-    SimplePushConstantData push;
+  for (auto &kv : frameInfo.simObjects) {
+    WeSimObject &simObj = kv.second;
+    if (simObj.pointLight == nullptr)
+      continue;
 
-    push.modelMatrix = obj.transform.mat4();
-    push.normalMatrix = obj.transform.normalMatrix();
+    BillboardPushConstants push{};
+    push.position = glm::vec4{simObj.transform.translation, 0.f};
+    push.color = glm::vec4{simObj.color, simObj.pointLight->lightIntensity};
+    push.radius = simObj.transform.scale.x;
 
     vkCmdPushConstants(frameInfo.commandBuffer, pipelineLayout,
-                       VK_SHADER_STAGE_VERTEX_BIT |
-                           VK_SHADER_STAGE_FRAGMENT_BIT,
-                       0, sizeof(SimplePushConstantData), &push);
-    obj.model->bind(frameInfo.commandBuffer);
-    obj.model->draw(frameInfo.commandBuffer);
+                       VK_SHADER_STAGE_VERTEX_BIT | VK_SHADER_STAGE_FRAGMENT_BIT, 0,
+                       sizeof(BillboardPushConstants), &push);
+
+    vkCmdDraw(frameInfo.commandBuffer, 6, 1, 0, 0);
   }
 }
 } // namespace we

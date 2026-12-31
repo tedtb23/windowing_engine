@@ -1,4 +1,4 @@
-#include "we_game_object.hpp"
+#include "we_sim_object.hpp"
 
 namespace we {
 
@@ -11,22 +11,23 @@ glm::mat3 TransformComponent::normalMatrix() {
   const float s1 = glm::sin(rotation.y);
   const glm::vec3 invScale = 1.0f / scale;
 
-  return glm::mat3{{
-                       invScale.x * (c1 * c3 + s1 * s2 * s3),
-                       invScale.x * (c2 * s3),
-                       invScale.x * (c1 * s2 * s3 - c3 * s1),
-                   },
-                   {
-                       invScale.y * (c3 * s1 * s2 - c1 * s3),
-                       invScale.y * (c2 * c3),
-                       invScale.y * (c1 * c3 * s2 + s1 * s3),
-                   },
-                   {
-                       invScale.z * (c2 * s1),
-                       invScale.z * (-s2),
-                       invScale.z * (c1 * c2),
-                   },
-};
+  return glm::mat3{
+      {
+          invScale.x * (c1 * c3 + s1 * s2 * s3),
+          invScale.x * (c2 * s3),
+          invScale.x * (c1 * s2 * s3 - c3 * s1),
+      },
+      {
+          invScale.y * (c3 * s1 * s2 - c1 * s3),
+          invScale.y * (c2 * c3),
+          invScale.y * (c1 * c3 * s2 + s1 * s3),
+      },
+      {
+          invScale.z * (c2 * s1),
+          invScale.z * (-s2),
+          invScale.z * (c1 * c2),
+      },
+  };
 }
 
 glm::mat4 TransformComponent::mat4() {
@@ -55,6 +56,17 @@ glm::mat4 TransformComponent::mat4() {
                        0.0f,
                    },
                    {translation.x, translation.y, translation.z, 1.0f}};
+}
+
+WeSimObject WeSimObject::createPointLight(float intensity, float radius, glm::vec3 color) {
+  WeSimObject pointLight = WeSimObject::createSimObject();
+
+  pointLight.pointLight = std::make_unique<PointLightComponent>();
+  pointLight.pointLight->lightIntensity = intensity;
+  pointLight.color = color;
+  pointLight.transform.scale.x = radius;
+
+  return pointLight;
 }
 
 } // namespace we

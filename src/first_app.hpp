@@ -3,11 +3,10 @@
 
 #include "we_device.hpp"
 #include "we_window.hpp"
-#include "we_game_object.hpp"
+#include "we_sim_object.hpp"
 #include "we_renderer.hpp"
 #include "we_descriptors.hpp"
 
-#include <vector>
 #include <vulkan/vulkan_core.h>
 
 namespace we {
@@ -25,14 +24,14 @@ public:
   void run();
 
 private:
-  void loadGameObjects();
+  void loadSimObjects();
 
   WeWindow weWindow{WIDTH, HEIGHT, "First App"};
   WeDevice weDevice{weWindow};
   WeRenderer weRenderer{weWindow, weDevice};
 
   std::unique_ptr<WeDescriptorPool> globalPool{};
-  std::vector<WeGameObject> gameObjects;
+  WeSimObject::Map simObjects;
 };
 } // namespace we
 

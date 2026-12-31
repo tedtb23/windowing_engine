@@ -1,7 +1,7 @@
 #ifndef KEYBOARD_MOVEMENT_CONTROLLER
 #define KEYBOARD_MOVEMENT_CONTROLLER
 
-#include "we_game_object.hpp"
+#include "we_sim_object.hpp"
 #include "we_window.hpp"
 
 namespace we {
@@ -21,7 +21,7 @@ public:
     int lookDown = GLFW_KEY_DOWN;
   };
 
-  void moveInPlaneXZ(GLFWwindow* window, float dt, WeGameObject& gameObject);
+  void moveInPlaneXZ(GLFWwindow* window, float dt, WeSimObject& gameObject);
 
   KeyMappings keys{};
   float moveSpeed{3.f};
